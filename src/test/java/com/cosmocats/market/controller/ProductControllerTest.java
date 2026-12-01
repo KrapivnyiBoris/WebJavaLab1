@@ -22,6 +22,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -35,7 +37,20 @@ import com.cosmocats.market.service.PageResult;
 import com.cosmocats.market.service.ProductService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import org.springframework.context.annotation.Import;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.test.context.support.WithAnonymousUser;
+import org.springframework.security.test.context.support.WithMockUser;
+import com.cosmocats.market.security.SecurityConfig;
+import org.springframework.test.context.TestPropertySource;
+import com.cosmocats.market.security.ApiKeyMockMvcConfig;
+
+
+
 @WebMvcTest(ProductController.class)
+@Import({SecurityConfig.class, ApiKeyMockMvcConfig.class})
+@TestPropertySource(properties = "app.security.api-key=" + ApiKeyMockMvcConfig.TEST_API_KEY)
+@WithMockUser(roles = "COSMO_ADMIN")
 class ProductControllerTest {
 
     private static final String PRODUCTS_URL = "/api/v1/products";
@@ -52,6 +67,9 @@ class ProductControllerTest {
 
     @MockitoBean
     private ProductDtoMapper productMapper;
+
+    @MockitoBean
+    private JwtDecoder jwtDecoder;
 
     // ---- positive scenarios ----------------------------------------------------------------
 
@@ -354,5 +372,41 @@ class ProductControllerTest {
                 .category("Toys")
                 .stockQuantity(5)
                 .build();
+    }
+
+    @Test
+    @WithAnonymousUser
+    void shouldReturn401ProblemDetailWhenRequestIsNotAuthenticated() throws Exception {
+        mockMvc.perform(get(PRODUCTS_URL))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.type").value(ProblemDetailsUtils.UNAUTHORIZED_TYPE.toString()))
+                .andExpect(jsonPath("$.instance").value(PRODUCTS_URL));
+        verifyNoInteractions(productService);
+    }
+
+    @Test
+    void shouldReturn403ProblemDetailWhenServiceDeniesAccess() throws Exception {
+        when(productService.getProductById(PRODUCT_ID)).thenThrow(new AccessDeniedException("Access Denied"));
+
+        mockMvc.perform(get(PRODUCTS_URL + "/" + PRODUCT_ID))
+                .andExpect(status().isForbidden())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(403))
+                .andExpect(jsonPath("$.type").value(ProblemDetailsUtils.FORBIDDEN_TYPE.toString()))
+                .andExpect(jsonPath("$.instance").value(PRODUCTS_URL + "/" + PRODUCT_ID));
+    }
+
+    @Test
+    void shouldReturn401ProblemDetailWhenServiceHasNoAuthentication() throws Exception {
+        when(productService.getProductById(PRODUCT_ID))
+                .thenThrow(new AuthenticationCredentialsNotFoundException("No authentication"));
+
+        mockMvc.perform(get(PRODUCTS_URL + "/" + PRODUCT_ID))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.type").value(ProblemDetailsUtils.UNAUTHORIZED_TYPE.toString()));
     }
 }

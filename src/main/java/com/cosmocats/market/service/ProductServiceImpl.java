@@ -8,6 +8,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import com.cosmocats.market.domain.Category;
 import com.cosmocats.market.domain.Product;
@@ -33,6 +34,7 @@ public class ProductServiceImpl implements ProductService {
     private final ProductEntityMapper productEntityMapper;
 
     @Override
+    @PreAuthorize("hasRole('COSMO_ADMIN')")
     public Product createProduct(Product product) {
         ProductEntity entity = productEntityMapper.toEntity(product);
         entity.setCategory(resolveCategory(product.getCategory()));
@@ -42,6 +44,7 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('COSMO_CAT', 'COSMO_ADMIN')")
     @Transactional(readOnly = true)
     public PageResult<Product> getAllProducts(int page, int size) {
         Page<ProductEntity> productPage = productRepository.findAll(PageRequest.of(page, size, Sort.by("name", "id")));
@@ -54,6 +57,7 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('COSMO_CAT', 'COSMO_ADMIN')")
     @Transactional(readOnly = true)
     public Product getProductById(Long id) {
         Product product = productRepository.findById(id)
@@ -64,6 +68,7 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
+    @PreAuthorize("hasRole('COSMO_ADMIN')")
     public Product updateProduct(Long id, Product update) {
         ProductEntity existing = productRepository.findById(id)
                 .orElseThrow(() -> new ProductNotFoundException(id));
@@ -75,6 +80,7 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
+    @PreAuthorize("hasRole('COSMO_ADMIN')")
     public void deleteProductById(Long id) {
         if (!productRepository.existsById(id)) {
             throw new ProductNotFoundException(id);
