@@ -1,0 +1,9 @@
+# Local run WITHOUT authentication (no OAuth 2.0 server, no X-API-Key):
+#   ./gradlew bootRun --args="--spring.profiles.active=no-auth"
+# Every request is executed as the mock user below; method security (@PreAuthorize) still applies to its roles.
+app:
+  security:
+    no-auth:
+      username: local-dev-user
+      roles:
+        - COSMO_ADMIN
