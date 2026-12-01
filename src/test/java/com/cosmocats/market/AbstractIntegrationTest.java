@@ -7,10 +7,10 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 
 /**
  * Base class of database integration tests: a single PostgreSQL container is started once and shared by all
- * subclasses (and their cached Spring contexts). Tests are skipped when Docker is not available.
+ * subclasses (and their cached Spring contexts). Docker is required; the tests fail when it is missing
  * Liquibase creates the schema, Hibernate only validates it.
  */
-@Testcontainers(disabledWithoutDocker = true)
+@Testcontainers
 public abstract class AbstractIntegrationTest {
 
     private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:16-alpine");
