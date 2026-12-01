@@ -1,0 +1,1994 @@
+﻿===== PROJECT STRUCTURE =====
+.github/workflows/pull_request.yml
+.gitignore
+build.gradle
+gradle/jacoco.gradle
+gradle/test.gradle
+gradle/wrapper/gradle-wrapper.jar
+gradle/wrapper/gradle-wrapper.properties
+gradlew
+gradlew.bat
+lombok.config
+settings.gradle
+src/main/java/com/cosmocats/market/CosmoCatsApplication.java
+src/main/java/com/cosmocats/market/client/CosmicExchangeClient.java
+src/main/java/com/cosmocats/market/controller/GlobalExceptionHandler.java
+src/main/java/com/cosmocats/market/controller/ProblemDetailsUtils.java
+src/main/java/com/cosmocats/market/controller/ProductController.java
+src/main/java/com/cosmocats/market/domain/Cart.java
+src/main/java/com/cosmocats/market/domain/CartItem.java
+src/main/java/com/cosmocats/market/domain/Category.java
+src/main/java/com/cosmocats/market/domain/Order.java
+src/main/java/com/cosmocats/market/domain/OrderItem.java
+src/main/java/com/cosmocats/market/domain/OrderStatus.java
+src/main/java/com/cosmocats/market/domain/Product.java
+src/main/java/com/cosmocats/market/dto/ExchangeRateDto.java
+src/main/java/com/cosmocats/market/dto/PagedProductResponseDto.java
+src/main/java/com/cosmocats/market/dto/ProductRequestDto.java
+src/main/java/com/cosmocats/market/dto/ProductResponseDto.java
+src/main/java/com/cosmocats/market/entity/CategoryEntity.java
+src/main/java/com/cosmocats/market/entity/OrderEntity.java
+src/main/java/com/cosmocats/market/entity/OrderItemEntity.java
+src/main/java/com/cosmocats/market/entity/ProductEntity.java
+src/main/java/com/cosmocats/market/exception/ProductNotFoundException.java
+src/main/java/com/cosmocats/market/mapper/ProductDtoMapper.java
+src/main/java/com/cosmocats/market/mapper/ProductEntityMapper.java
+src/main/java/com/cosmocats/market/mapper/ProductManualMapper.java
+src/main/java/com/cosmocats/market/mapper/ProductMapper.java
+src/main/java/com/cosmocats/market/repository/CategoryRepository.java
+src/main/java/com/cosmocats/market/repository/OrderRepository.java
+src/main/java/com/cosmocats/market/repository/ProductPopularityProjection.java
+src/main/java/com/cosmocats/market/repository/ProductRepository.java
+src/main/java/com/cosmocats/market/service/PageResult.java
+src/main/java/com/cosmocats/market/service/ProductService.java
+src/main/java/com/cosmocats/market/service/ProductServiceImpl.java
+src/main/java/com/cosmocats/market/validation/CosmicWordCheck.java
+src/main/java/com/cosmocats/market/validation/CosmicWordCheckValidator.java
+src/main/java/com/cosmocats/market/validation/ExtendedValidation.java
+src/main/resources/api-specs/product-api.yml
+src/main/resources/application.yml
+src/main/resources/db/changelog/changesets/v1-init-schema.yaml
+src/main/resources/db/changelog/changesets/v2-indexes-and-constraints.yaml
+src/main/resources/db/changelog/db.changelog-master.yaml
+src/test/java/com/cosmocats/market/AbstractIntegrationTest.java
+src/test/java/com/cosmocats/market/client/CosmicExchangeClientTest.java
+src/test/java/com/cosmocats/market/controller/ProductControllerTest.java
+src/test/java/com/cosmocats/market/domain/CartTest.java
+src/test/java/com/cosmocats/market/domain/OrderTest.java
+src/test/java/com/cosmocats/market/domain/ProductTest.java
+src/test/java/com/cosmocats/market/mapper/ProductManualMapperTest.java
+src/test/java/com/cosmocats/market/repository/OrderRepositoryIntegrationTest.java
+src/test/java/com/cosmocats/market/repository/ProductRepositoryIntegrationTest.java
+src/test/java/com/cosmocats/market/service/ProductServiceImplTest.java
+src/test/java/com/cosmocats/market/service/ProductServiceIntegrationTest.java
+src/test/java/com/cosmocats/market/validation/CosmicWordCheckValidatorTest.java
+
+===== FILE: .github/workflows/pull_request.yml =====
+name: Build and Test Coverage
+
+on:
+  pull_request:
+    branches:
+      - main
+      - '**'
+
+jobs:
+  build:
+    name: Build and Test
+    runs-on: ubuntu-latest
+
+    steps:
+      # Checkout the code
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # Set up JDK 21
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      # Set up Gradle (handles Gradle caching)
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      # Run Gradle build and tests with coverage
+      - name: Run Gradle Build and Tests
+        run: ./gradlew clean build jacocoTestReport
+
+      # Upload the JaCoCo test coverage report
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-coverage-report
+          path: build/reports/jacoco/test/
+
+===== FILE: build.gradle =====
+plugins {
+    id 'java'
+    id 'jacoco'
+    id 'org.springframework.boot' version '3.4.1'
+    id 'io.spring.dependency-management' version '1.1.7'
+}
+
+group = 'com.cosmocats'
+version = '0.0.1-SNAPSHOT'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+ext {
+    mapstructVersion = '1.6.3'
+    lombokMapstructBindingVersion = '0.2.0'
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    implementation 'org.liquibase:liquibase-core'
+    runtimeOnly 'org.postgresql:postgresql'
+
+    implementation "org.mapstruct:mapstruct:${mapstructVersion}"
+
+    compileOnly 'org.projectlombok:lombok'
+
+    // Order matters: Lombok -> lombok-mapstruct-binding -> MapStruct processor
+    annotationProcessor 'org.projectlombok:lombok'
+    annotationProcessor "org.projectlombok:lombok-mapstruct-binding:${lombokMapstructBindingVersion}"
+    annotationProcessor "org.mapstruct:mapstruct-processor:${mapstructVersion}"
+
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'org.mockito:mockito-junit-jupiter'
+    testImplementation 'org.wiremock:wiremock-standalone:3.10.0'
+    testImplementation 'org.springframework.boot:spring-boot-testcontainers'
+    testImplementation 'org.testcontainers:postgresql'
+    testImplementation 'org.testcontainers:junit-jupiter'
+}
+
+apply from: 'gradle/test.gradle'
+apply from: 'gradle/jacoco.gradle'
+
+tasks.withType(JavaCompile).configureEach {
+    options.compilerArgs += ['-Amapstruct.defaultComponentModel=spring', '-parameters']
+}
+
+===== FILE: settings.gradle =====
+rootProject.name = 'cosmo-cats'
+
+===== FILE: src/main/java/com/cosmocats/market/CosmoCatsApplication.java =====
+package com.cosmocats.market;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+
+@SpringBootApplication
+public class CosmoCatsApplication {
+
+    public static void main(String[] args) {
+        SpringApplication.run(CosmoCatsApplication.class, args);
+    }
+}
+
+===== FILE: src/main/java/com/cosmocats/market/client/CosmicExchangeClient.java =====
+package com.cosmocats.market.client;
+
+import java.util.Optional;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClient;
+
+import com.cosmocats.market.dto.ExchangeRateDto;
+
+/** HTTP client of the external service that provides the cosmic currency exchange rate. */
+@Component
+public class CosmicExchangeClient {
+
+    private static final String EXCHANGE_RATES_PATH = "/api/exchange-rates";
+
+    private final RestClient restClient;
+
+    public CosmicExchangeClient(RestClient.Builder restClientBuilder,
+            @Value("${cosmic-exchange.base-url}") String baseUrl) {
+        this.restClient = restClientBuilder.baseUrl(baseUrl).build();
+    }
+
+    public double getExchangeRate() {
+        return Optional.ofNullable(restClient.get()
+                        .uri(EXCHANGE_RATES_PATH)
+                        .retrieve()
+                        .body(ExchangeRateDto.class))
+                .map(ExchangeRateDto::getRate)
+                .orElseThrow(() -> new IllegalStateException("Exchange service returned an empty response"));
+    }
+}
+
+===== FILE: src/main/java/com/cosmocats/market/controller/GlobalExceptionHandler.java =====
+package com.cosmocats.market.controller;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.MediaType;
+import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.ServletWebRequest;
+import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+
+import com.cosmocats.market.controller.ProblemDetailsUtils.FieldViolation;
+import com.cosmocats.market.exception.ProductNotFoundException;
+
+import jakarta.validation.ConstraintViolationException;
+import lombok.extern.slf4j.Slf4j;
+
+/**
+ * Global error handler producing RFC 9457 "Problem Details for HTTP APIs" responses
+ * ({@code application/problem+json}) with exactly these members:
+ * type, title, status, detail, instance.
+ */
+@Slf4j
+@RestControllerAdvice
+public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
+
+    private static final String PRODUCT_UNIQUE_CONSTRAINT = "uq_products_category_product_name";
+    private static final String PRODUCT_ALREADY_EXISTS_DETAIL =
+            "Product with the same name already exists in this category.";
+    private static final String INTEGRITY_VIOLATION_DETAIL = "The request violates a data integrity constraint.";
+
+    // ---- 400: validation errors ------------------------------------------------------------
+
+    /** Invalid {@code @Valid @RequestBody}. */
+    @Override
+    protected ResponseEntity<Object> handleMethodArgumentNotValid(
+            MethodArgumentNotValidException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        List<FieldViolation> violations = new ArrayList<>();
+        ex.getBindingResult().getFieldErrors()
+                .forEach(e -> violations.add(new FieldViolation(e.getField(), e.getDefaultMessage())));
+        ex.getBindingResult().getGlobalErrors()
+                .forEach(e -> violations.add(new FieldViolation(e.getObjectName(), e.getDefaultMessage())));
+        log.info("Request body validation failed: {}", violations);
+        return toResponse(ProblemDetailsUtils.createValidationProblemDetail(violations, requestPath(request)));
+    }
+
+    /** Invalid {@code @RequestParam}/{@code @PathVariable} constraints (@Min, @Max, ...) of a {@code @Validated} controller. */
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ResponseEntity<Object> handleConstraintViolationException(
+            ConstraintViolationException ex, WebRequest request) {
+        List<FieldViolation> violations = ex.getConstraintViolations().stream()
+                .map(violation -> new FieldViolation(
+                        lastPathNode(violation.getPropertyPath().toString()), violation.getMessage()))
+                .toList();
+        log.info("Request parameter validation failed: {}", violations);
+        return toResponse(ProblemDetailsUtils.createValidationProblemDetail(violations, requestPath(request)));
+    }
+
+    /** Malformed JSON / wrong JSON types. */
+    @Override
+    protected ResponseEntity<Object> handleHttpMessageNotReadable(
+            HttpMessageNotReadableException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        log.info("Request body is malformed or unreadable: {}", ex.getMessage());
+        return toResponse(ProblemDetailsUtils.createValidationProblemDetail(
+                "Request body is malformed or unreadable.", requestPath(request)));
+    }
+
+    @Override
+    protected ResponseEntity<Object> handleMissingServletRequestParameter(
+            MissingServletRequestParameterException ex, HttpHeaders headers, HttpStatusCode status,
+            WebRequest request) {
+        log.info("Missing request parameter '{}'", ex.getParameterName());
+        return toResponse(ProblemDetailsUtils.createValidationProblemDetail(
+                List.of(new FieldViolation(ex.getParameterName(), "is required")), requestPath(request)));
+    }
+
+    // ---- other errors ----------------------------------------------------------------------
+
+    @ExceptionHandler(ProductNotFoundException.class)
+    public ResponseEntity<Object> handleProductNotFoundException(ProductNotFoundException ex, WebRequest request) {
+        log.info("Product not found: {}", ex.getMessage());
+        return toResponse(ProblemDetailsUtils.createNotFoundProblemDetail(ex.getMessage(), requestPath(request)));
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<Object> handleDataIntegrityViolationException(
+            DataIntegrityViolationException ex, WebRequest request) {
+        log.info("Data integrity violation: {}", ex.getMostSpecificCause().getMessage());
+        return toResponse(ProblemDetailsUtils.createConflictProblemDetail(conflictDetail(ex), requestPath(request)));
+    }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<Object> handleUnexpectedException(Exception ex, WebRequest request) {
+        log.error("Unexpected error", ex);
+        return toResponse(ProblemDetailsUtils.createInternalServerErrorProblemDetail(requestPath(request)));
+    }
+
+    // ---- helpers ---------------------------------------------------------------------------
+
+    private ResponseEntity<Object> toResponse(ProblemDetail problemDetail) {
+        return ResponseEntity.status(problemDetail.getStatus())
+                .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .body(problemDetail);
+    }
+
+    private String conflictDetail(DataIntegrityViolationException ex) {
+        return Optional.ofNullable(ex.getMostSpecificCause().getMessage())
+                .filter(message -> message.contains(PRODUCT_UNIQUE_CONSTRAINT))
+                .map(message -> PRODUCT_ALREADY_EXISTS_DETAIL)
+                .orElse(INTEGRITY_VIOLATION_DETAIL);
+    }
+
+    /** Turns {@code getAllProducts.size} into {@code size}. */
+    private String lastPathNode(String propertyPath) {
+        return propertyPath.substring(propertyPath.lastIndexOf('.') + 1);
+    }
+
+    private String requestPath(WebRequest request) {
+        return request instanceof ServletWebRequest servletRequest
+                ? servletRequest.getRequest().getRequestURI()
+                : "/";
+    }
+}
+
+===== FILE: src/main/java/com/cosmocats/market/controller/ProblemDetailsUtils.java =====
+package com.cosmocats.market.controller;
+
+import java.net.URI;
+import java.util.Comparator;
+import java.util.List;
+import java.util.stream.Collectors;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
+
+import lombok.experimental.UtilityClass;
+
+/** Factory methods for RFC 9457 {@link ProblemDetail} responses (type, title, status, detail, instance). */
+@UtilityClass
+public class ProblemDetailsUtils {
+
+    public static final URI VALIDATION_TYPE = URI.create("https://cosmo-cats.market/errors/validation");
+    public static final URI NOT_FOUND_TYPE = URI.create("https://cosmo-cats.market/errors/not-found");
+    public static final URI CONFLICT_TYPE = URI.create("https://cosmo-cats.market/errors/conflict");
+    public static final URI INTERNAL_TYPE = URI.create("https://cosmo-cats.market/errors/internal");
+
+    private static final String DEFAULT_VALIDATION_DETAIL = "Request validation failed.";
+
+    /** A single violated constraint of a request field. */
+    public record FieldViolation(String field, String message) {
+    }
+
+    /** Builds a 400 problem whose detail looks like {@code Field 'price' must be greater than 0.}. */
+    public ProblemDetail createValidationProblemDetail(List<FieldViolation> violations, String instance) {
+        String detail = violations.stream()
+                .sorted(Comparator.comparing(FieldViolation::field).thenComparing(FieldViolation::message))
+                .map(violation -> String.format("Field '%s' %s.", violation.field(), violation.message()))
+                .collect(Collectors.collectingAndThen(Collectors.joining(" "),
+                        joined -> joined.isEmpty() ? DEFAULT_VALIDATION_DETAIL : joined));
+        return createValidationProblemDetail(detail, instance);
+    }
+
+    public ProblemDetail createValidationProblemDetail(String detail, String instance) {
+        return createProblemDetail(HttpStatus.BAD_REQUEST, VALIDATION_TYPE, "Validation failed", detail, instance);
+    }
+
+    public ProblemDetail createNotFoundProblemDetail(String detail, String instance) {
+        return createProblemDetail(HttpStatus.NOT_FOUND, NOT_FOUND_TYPE, "Resource not found", detail, instance);
+    }
+
+    public ProblemDetail createConflictProblemDetail(String detail, String instance) {
+        return createProblemDetail(HttpStatus.CONFLICT, CONFLICT_TYPE, "Conflict", detail, instance);
+    }
+
+    public ProblemDetail createInternalServerErrorProblemDetail(String instance) {
+        return createProblemDetail(HttpStatus.INTERNAL_SERVER_ERROR, INTERNAL_TYPE, "Internal server error",
+                "An unexpected error occurred.", instance);
+    }
+
+    private ProblemDetail createProblemDetail(HttpStatus status, URI type, String title, String detail,
+            String instance) {
+        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(status, detail);
+        problemDetail.setType(type);
+        problemDetail.setTitle(title);
+        problemDetail.setInstance(URI.create(instance));
+        return problemDetail;
+    }
+}
+
+===== FILE: src/main/java/com/cosmocats/market/controller/ProductController.java =====
+package com.cosmocats.market.controller;
+
+import java.net.URI;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+
+import com.cosmocats.market.domain.Product;
+import com.cosmocats.market.dto.PagedProductResponseDto;
+import com.cosmocats.market.dto.ProductRequestDto;
+import com.cosmocats.market.dto.ProductResponseDto;
+import com.cosmocats.market.mapper.ProductDtoMapper;
+import com.cosmocats.market.service.PageResult;
+import com.cosmocats.market.service.ProductService;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import lombok.RequiredArgsConstructor;
+
+/** Implements the contract from src/main/resources/api-specs/product-api.yml. */
+@RestController
+@Validated
+@RequestMapping("/api/v1/products")
+@RequiredArgsConstructor
+public class ProductController {
+
+    private final ProductService productService;
+
+    /**
+     * The primary bean is {@code ProductManualMapper}. To use MapStruct instead, annotate
+     * this field with {@code @Qualifier("productMapperImpl")}.
+     */
+    private final ProductDtoMapper productMapper;
+
+    @GetMapping
+    public ResponseEntity<PagedProductResponseDto> getAllProducts(
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "10") @Min(1) @Max(100) int size) {
+        PageResult<Product> result = productService.getAllProducts(page, size);
+        PagedProductResponseDto body = PagedProductResponseDto.builder()
+                .content(result.content().stream().map(productMapper::toDto).toList())
+                .page(result.page())
+                .size(result.size())
+                .totalElements(result.totalElements())
+                .totalPages(result.totalPages())
+                .build();
+        return ResponseEntity.ok(body);
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<ProductResponseDto> getProductById(@PathVariable Long id) {
+        return ResponseEntity.ok(productMapper.toDto(productService.getProductById(id)));
+    }
+
+    @PostMapping
+    public ResponseEntity<ProductResponseDto> createProduct(@Valid @RequestBody ProductRequestDto request) {
+        ProductResponseDto created = productMapper.toDto(productService.createProduct(productMapper.toDomain(request)));
+        URI location = ServletUriComponentsBuilder.fromCurrentRequest()
+                .path("/{id}")
+                .buildAndExpand(created.getId())
+                .toUri();
+        return ResponseEntity.created(location).body(created);
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<ProductResponseDto> updateProduct(
+            @PathVariable Long id, @Valid @RequestBody ProductRequestDto request) {
+        Product updated = productService.updateProduct(id, productMapper.toDomain(request));
+        return ResponseEntity.ok(productMapper.toDto(updated));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteProductById(@PathVariable Long id) {
+        productService.deleteProductById(id);
+        return ResponseEntity.noContent().build();
+    }
+}
+
+===== FILE: src/main/java/com/cosmocats/market/domain/Cart.java =====
+package com.cosmocats.market.domain;
+
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+/** Shopping cart of a cat (customer). */
+@Data
+@Builder
+@AllArgsConstructor
+@NoArgsConstructor
+public class Cart {
+    private Long id;
+    private Long customerId;
+    @Builder.Default
+    private List<CartItem> items = new ArrayList<>();
+
+    public void addProduct(Product product, int quantity) {
+        if (quantity <= 0) {
+            throw new IllegalArgumentException("Quantity must be greater than 0");
+        }
+        items.stream()
+                .filter(item -> item.getProduct().getId().equals(product.getId()))
+                .findFirst()
+                .ifPresentOrElse(
+                        item -> item.setQuantity(item.getQuantity() + quantity),
+                        () -> items.add(new CartItem(product, quantity)));
+    }
+
+    public void removeProduct(Long productId) {
+        items.removeIf(item -> item.getProduct().getId().equals(productId));
+    }
+
+    public void clear() {
+        items.clear();
+    }
+
+    public BigDecimal total() {
+        return items.stream()
+                .map(CartItem::subtotal)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    /** Turns the current cart content into a new {@link Order} and empties the cart. */
+    public Order checkout() {
+        if (items.isEmpty()) {
+            throw new IllegalStateException("Cannot checkout an empty cart");
+        }
+        List<OrderItem> orderItems = items.stream()
+                .map(item -> OrderItem.builder()
+                        .productId(item.getProduct().getId())
+                        .productName(item.getProduct().getName())
+                        .unitPrice(item.getProduct().getPrice())
+                        .quantity(item.getQuantity())
+                        .build())
+                .toList();
+        Order order = Order.builder()
+                .customerId(customerId)
+                .items(new ArrayList<>(orderItems))
+                .build();
+        clear();
+        return order;
+    }
+}
+
+===== FILE: src/main/java/com/cosmocats/market/domain/CartItem.java =====
+package com.cosmocats.market.domain;
+
+import java.math.BigDecimal;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+/** A product with a quantity inside a {@link Cart}. */
+@Data
+@Builder
+@AllArgsConstructor
+@NoArgsConstructor
+public class CartItem {
+    private Product product;
+    private int quantity;
+
+    public BigDecimal subtotal() {
+        return product.getPrice().multiply(BigDecimal.valueOf(quantity));
+    }
+}
+
+===== FILE: src/main/java/com/cosmocats/market/domain/Category.java =====
+package com.cosmocats.market.domain;
+
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+/** Product category of the intergalactic marketplace. */
+@Data
+@Builder
+@AllArgsConstructor
+@NoArgsConstructor
+public class Category {
+    private Long id;
+    private String name;
+    private String description;
+}
+
+===== FILE: src/main/java/com/cosmocats/market/domain/Order.java =====
+package com.cosmocats.market.domain;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+/** Customer order created from a {@link Cart}. */
+@Data
+@Builder
+@AllArgsConstructor
+@NoArgsConstructor
+public class Order {
+    private Long id;
+    private Long customerId;
+    @Builder.Default
+    private List<OrderItem> items = new ArrayList<>();
+    @Builder.Default
+    private Instant createdAt = Instant.now();
+    @Builder.Default
+    private OrderStatus status = OrderStatus.NEW;
+
+    public BigDecimal total() {
+        return items.stream()
+                .map(OrderItem::subtotal)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    public void markPaid() {
+        requireStatus(OrderStatus.NEW);
+        status = OrderStatus.PAID;
+    }
+
+    public void cancel() {
+        if (status == OrderStatus.SHIPPED || status == OrderStatus.DELIVERED) {
+            throw new IllegalStateException("Cannot cancel an order in status " + status);
+        }
+        status = OrderStatus.CANCELLED;
+    }
+
+    private void requireStatus(OrderStatus expected) {
+        if (status != expected) {
+            throw new IllegalStateException("Order must be in status " + expected + " but is " + status);
+        }
+    }
+}
+
+===== FILE: src/main/java/com/cosmocats/market/domain/OrderItem.java =====
+package com.cosmocats.market.domain;
+
+import java.math.BigDecimal;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+/** Snapshot of a purchased product inside an {@link Order}. */
+@Data
+@Builder
+@AllArgsConstructor
+@NoArgsConstructor
+public class OrderItem {
+    private Long productId;
+    private String productName;
+    private BigDecimal unitPrice;
+    private int quantity;
+
+    public BigDecimal subtotal() {
+        return unitPrice.multiply(BigDecimal.valueOf(quantity));
+    }
+}
+
+===== FILE: src/main/java/com/cosmocats/market/domain/OrderStatus.java =====
+package com.cosmocats.market.domain;
+
+public enum OrderStatus {
+    NEW,
+    PAID,
+    SHIPPED,
+    DELIVERED,
+    CANCELLED
+}
+
+===== FILE: src/main/java/com/cosmocats/market/domain/Product.java =====
+package com.cosmocats.market.domain;
+
+import java.math.BigDecimal;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+/** Product sold on the marketplace. */
+@Data
+@Builder
+@AllArgsConstructor
+@NoArgsConstructor
+public class Product {
+    private Long id;
+    private String name;
+    private String description;
+    private BigDecimal price;
+    private Category category;
+    private int stockQuantity;
+
+    public boolean isAvailable() {
+        return stockQuantity > 0;
+    }
+}
+
+===== FILE: src/main/java/com/cosmocats/market/dto/ExchangeRateDto.java =====
+package com.cosmocats.market.dto;
+
+import lombok.Builder;
+import lombok.Value;
+import lombok.extern.jackson.Jacksonized;
+
+/** Response of the external cosmic exchange service. */
+@Value
+@Builder
+@Jacksonized
+public class ExchangeRateDto {
+    double rate;
+}
+
+===== FILE: src/main/java/com/cosmocats/market/dto/PagedProductResponseDto.java =====
+package com.cosmocats.market.dto;
+
+import java.util.List;
+
+import lombok.Builder;
+import lombok.Value;
+import lombok.extern.jackson.Jacksonized;
+
+/** Paged envelope for the product list. */
+@Value
+@Builder
+@Jacksonized
+public class PagedProductResponseDto {
+    List<ProductResponseDto> content;
+    int page;
+    int size;
+    long totalElements;
+    int totalPages;
+}
+
+===== FILE: src/main/java/com/cosmocats/market/dto/ProductRequestDto.java =====
+package com.cosmocats.market.dto;
+
+import java.math.BigDecimal;
+
+import com.cosmocats.market.validation.CosmicWordCheck;
+import com.cosmocats.market.validation.ExtendedValidation;
+
+import jakarta.validation.GroupSequence;
+import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Size;
+import lombok.Builder;
+import lombok.Value;
+import lombok.extern.jackson.Jacksonized;
+
+/** Request body for creating or updating a product (the client cannot set the id). */
+@Value
+@Builder
+@Jacksonized
+@GroupSequence({ProductRequestDto.class, ExtendedValidation.class})
+public class ProductRequestDto {
+
+    @NotBlank
+    @Size(max = 100)
+    @CosmicWordCheck(groups = ExtendedValidation.class)
+    String name;
+
+    @Size(max = 1000)
+    String description;
+
+    @NotNull
+    @Positive
+    @Digits(integer = 10, fraction = 2)
+    BigDecimal price;
+
+    @NotBlank
+    @Size(max = 50)
+    String category;
+
+    @NotNull
+    @PositiveOrZero
+    Integer stockQuantity;
+}
+
+===== FILE: src/main/java/com/cosmocats/market/dto/ProductResponseDto.java =====
+package com.cosmocats.market.dto;
+
+import java.math.BigDecimal;
+
+import lombok.Builder;
+import lombok.Value;
+import lombok.extern.jackson.Jacksonized;
+
+/** Product representation returned to API clients. */
+@Value
+@Builder
+@Jacksonized
+public class ProductResponseDto {
+    Long id;
+    String name;
+    String description;
+    BigDecimal price;
+    String category;
+    int stockQuantity;
+}
+
+===== FILE: src/main/java/com/cosmocats/market/entity/CategoryEntity.java =====
+package com.cosmocats.market.entity;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.SequenceGenerator;
+import jakarta.persistence.Table;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+/** Database representation of a product category. */
+@Entity
+@Table(name = "categories")
+@Getter
+@Setter
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class CategoryEntity {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "category_seq")
+    @SequenceGenerator(name = "category_seq", sequenceName = "category_seq", allocationSize = 1)
+    private Long id;
+
+    @Column(name = "name", nullable = false)
+    private String name;
+}
+
+===== FILE: src/main/java/com/cosmocats/market/entity/OrderEntity.java =====
+package com.cosmocats.market.entity;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+
+import org.hibernate.annotations.NaturalId;
+
+import com.cosmocats.market.domain.OrderStatus;
+
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.SequenceGenerator;
+import jakarta.persistence.Table;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+/** Database representation of a customer order; the order number is its business identifier. */
+@Entity
+@Table(name = "orders")
+@Getter
+@Setter
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class OrderEntity {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "order_seq")
+    @SequenceGenerator(name = "order_seq", sequenceName = "order_seq", allocationSize = 1)
+    private Long id;
+
+    @NaturalId
+    @Column(name = "order_number", nullable = false, updatable = false)
+    private String orderNumber;
+
+    @Column(name = "created_at", nullable = false)
+    private Instant createdAt;
+
+    @Column(name = "customer_id", nullable = false)
+    private Long customerId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false, length = 20)
+    private OrderStatus status;
+
+    @OneToMany(mappedBy = "order", fetch = FetchType.LAZY, cascade = {CascadeType.PERSIST, CascadeType.MERGE})
+    @Builder.Default
+    private List<OrderItemEntity> items = new ArrayList<>();
+}
+
+===== FILE: src/main/java/com/cosmocats/market/entity/OrderItemEntity.java =====
+package com.cosmocats.market.entity;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.SequenceGenerator;
+import jakarta.persistence.Table;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+/** Link between an order and a purchased product (the many-to-many join entity). */
+@Entity
+@Table(name = "order_items")
+@Getter
+@Setter
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class OrderItemEntity {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "order_item_seq")
+    @SequenceGenerator(name = "order_item_seq", sequenceName = "order_item_seq", allocationSize = 1)
+    private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "order_id", nullable = false)
+    private OrderEntity order;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "product_id", nullable = false)
+    private ProductEntity product;
+
+    @Column(name = "quantity", nullable = false)
+    private int quantity;
+}
+
+===== FILE: src/main/java/com/cosmocats/market/entity/ProductEntity.java =====
+package com.cosmocats.market.entity;
+
+import java.math.BigDecimal;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.SequenceGenerator;
+import jakarta.persistence.Table;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+/** Database representation of a product. */
+@Entity
+@Table(name = "products")
+@Getter
+@Setter
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class ProductEntity {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "product_seq")
+    @SequenceGenerator(name = "product_seq", sequenceName = "product_seq", allocationSize = 1)
+    private Long id;
+
+    @Column(name = "product_name", nullable = false)
+    private String name;
+
+    @Column(name = "description", length = 1000)
+    private String description;
+
+    @Column(name = "price", nullable = false, precision = 12, scale = 2)
+    private BigDecimal price;
+
+    @Column(name = "stock_quantity", nullable = false)
+    private int stockQuantity;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "category_id", nullable = false)
+    private CategoryEntity category;
+}
+
+===== FILE: src/main/java/com/cosmocats/market/exception/ProductNotFoundException.java =====
+package com.cosmocats.market.exception;
+
+
+/** Thrown when a product with the requested id does not exist. */
+public class ProductNotFoundException extends RuntimeException {
+
+    private static final String PRODUCT_NOT_FOUND_MESSAGE = "Product with id %s not found";
+
+    public ProductNotFoundException(Long id) {
+        super(String.format(PRODUCT_NOT_FOUND_MESSAGE, id));
+    }
+}
+
+===== FILE: src/main/java/com/cosmocats/market/mapper/ProductDtoMapper.java =====
+package com.cosmocats.market.mapper;
+
+import com.cosmocats.market.domain.Product;
+import com.cosmocats.market.dto.ProductRequestDto;
+import com.cosmocats.market.dto.ProductResponseDto;
+
+/** Common contract of both mapping approaches (manual and MapStruct). */
+public interface ProductDtoMapper {
+
+    ProductResponseDto toDto(Product product);
+
+    Product toDomain(ProductRequestDto dto);
+}
+
+===== FILE: src/main/java/com/cosmocats/market/mapper/ProductEntityMapper.java =====
+package com.cosmocats.market.mapper;
+
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+import org.mapstruct.MappingTarget;
+
+import com.cosmocats.market.domain.Category;
+import com.cosmocats.market.domain.Product;
+import com.cosmocats.market.entity.CategoryEntity;
+import com.cosmocats.market.entity.ProductEntity;
+
+/** Maps between domain objects and JPA entities; entities never leave the service layer. */
+@Mapper(componentModel = "spring")
+public interface ProductEntityMapper {
+
+    Product toDomain(ProductEntity entity);
+
+    @Mapping(target = "description", ignore = true)
+    Category toDomain(CategoryEntity entity);
+
+    /** The category entity is resolved (found or created) by the service, so it is not mapped here. */
+    @Mapping(target = "category", ignore = true)
+    ProductEntity toEntity(Product product);
+
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "category", ignore = true)
+    void updateEntity(Product product, @MappingTarget ProductEntity entity);
+}
+
+===== FILE: src/main/java/com/cosmocats/market/mapper/ProductManualMapper.java =====
+package com.cosmocats.market.mapper;
+
+import java.util.Optional;
+
+import org.springframework.context.annotation.Primary;
+import org.springframework.stereotype.Component;
+
+import com.cosmocats.market.domain.Category;
+import com.cosmocats.market.domain.Product;
+import com.cosmocats.market.dto.ProductRequestDto;
+import com.cosmocats.market.dto.ProductResponseDto;
+
+/**
+ * Hand-written mapper. Marked {@link Primary}, so it is the default {@link ProductDtoMapper}.
+ * The MapStruct alternative is the bean {@code productMapperImpl}
+ * (select it with {@code @Qualifier("productMapperImpl")}).
+ */
+@Component
+@Primary
+public class ProductManualMapper implements ProductDtoMapper {
+
+    @Override
+    public ProductResponseDto toDto(Product product) {
+        if (product == null) {
+            return null;
+        }
+        return ProductResponseDto.builder()
+                .id(product.getId())
+                .name(product.getName())
+                .description(product.getDescription())
+                .price(product.getPrice())
+                .category(Optional.ofNullable(product.getCategory()).map(Category::getName).orElse(null))
+                .stockQuantity(product.getStockQuantity())
+                .build();
+    }
+
+    @Override
+    public Product toDomain(ProductRequestDto dto) {
+        if (dto == null) {
+            return null;
+        }
+        return Product.builder()
+                .name(dto.getName())
+                .description(dto.getDescription())
+                .price(dto.getPrice())
+                .category(Optional.ofNullable(dto.getCategory())
+                        .map(name -> Category.builder().name(name).build())
+                        .orElse(null))
+                .stockQuantity(Optional.ofNullable(dto.getStockQuantity()).orElse(0))
+                .build();
+    }
+}
+
+===== FILE: src/main/java/com/cosmocats/market/mapper/ProductMapper.java =====
+package com.cosmocats.market.mapper;
+
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+
+import com.cosmocats.market.domain.Category;
+import com.cosmocats.market.domain.Product;
+import com.cosmocats.market.dto.ProductRequestDto;
+import com.cosmocats.market.dto.ProductResponseDto;
+
+/** MapStruct mapper; the generated Spring bean is called {@code productMapperImpl}. */
+@Mapper(componentModel = "spring")
+public interface ProductMapper extends ProductDtoMapper {
+
+    @Override
+    @Mapping(source = "category.name", target = "category")
+    ProductResponseDto toDto(Product product);
+
+    @Override
+    @Mapping(target = "id", ignore = true)
+    Product toDomain(ProductRequestDto dto);
+
+    default Category toCategory(String name) {
+        return name == null ? null : Category.builder().name(name).build();
+    }
+}
+
+===== FILE: src/main/java/com/cosmocats/market/repository/CategoryRepository.java =====
+package com.cosmocats.market.repository;
+
+import java.util.Optional;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import com.cosmocats.market.entity.CategoryEntity;
+
+public interface CategoryRepository extends JpaRepository<CategoryEntity, Long> {
+
+    Optional<CategoryEntity> findFirstByNameIgnoreCase(String name);
+}
+
+===== FILE: src/main/java/com/cosmocats/market/repository/OrderRepository.java =====
+package com.cosmocats.market.repository;
+
+import java.util.Optional;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import com.cosmocats.market.entity.OrderEntity;
+
+public interface OrderRepository extends JpaRepository<OrderEntity, Long> {
+
+    /** Looks an order up by its natural id (business identifier) instead of the surrogate primary key. */
+    Optional<OrderEntity> findByOrderNumber(String orderNumber);
+}
+
+===== FILE: src/main/java/com/cosmocats/market/repository/ProductPopularityProjection.java =====
+package com.cosmocats.market.repository;
+
+/** Read-only report row: how many items of a product were purchased. */
+public interface ProductPopularityProjection {
+
+    String getProductName();
+
+    Long getPurchaseCount();
+}
+
+===== FILE: src/main/java/com/cosmocats/market/repository/ProductRepository.java =====
+package com.cosmocats.market.repository;
+
+import java.time.Instant;
+import java.util.List;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import com.cosmocats.market.entity.ProductEntity;
+
+public interface ProductRepository extends JpaRepository<ProductEntity, Long> {
+
+    /** Overridden to fetch the category together with the page and avoid the N+1 select problem. */
+    @Override
+    @EntityGraph(attributePaths = "category")
+    Page<ProductEntity> findAll(Pageable pageable);
+
+    /**
+     * Report for the Intergalactic Committee: products purchased in orders created since the given moment,
+     * the most frequently purchased first.
+     */
+    @Query("""
+            SELECT p.name AS productName, SUM(oi.quantity) AS purchaseCount
+            FROM OrderItemEntity oi
+            JOIN oi.product p
+            JOIN oi.order o
+            WHERE o.createdAt >= :since
+            GROUP BY p.id, p.name
+            ORDER BY SUM(oi.quantity) DESC, p.name ASC
+            """)
+    List<ProductPopularityProjection> findMostPopularProducts(@Param("since") Instant since);
+}
+
+===== FILE: src/main/java/com/cosmocats/market/service/PageResult.java =====
+package com.cosmocats.market.service;
+
+import java.util.List;
+
+/** Framework-independent page of domain objects. */
+public record PageResult<T>(List<T> content, int page, int size, long totalElements, int totalPages) {
+}
+
+===== FILE: src/main/java/com/cosmocats/market/service/ProductService.java =====
+package com.cosmocats.market.service;
+
+
+import com.cosmocats.market.domain.Product;
+
+/** Business operations over the domain {@link Product}. */
+public interface ProductService {
+
+    Product createProduct(Product product);
+
+    /** Returns one page (zero-based) of products in a stable order. */
+    PageResult<Product> getAllProducts(int page, int size);
+
+    Product getProductById(Long id);
+
+    Product updateProduct(Long id, Product product);
+
+    void deleteProductById(Long id);
+}
+
+===== FILE: src/main/java/com/cosmocats/market/service/ProductServiceImpl.java =====
+package com.cosmocats.market.service;
+
+import java.util.List;
+import java.util.Optional;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.cosmocats.market.domain.Category;
+import com.cosmocats.market.domain.Product;
+import com.cosmocats.market.entity.CategoryEntity;
+import com.cosmocats.market.entity.ProductEntity;
+import com.cosmocats.market.exception.ProductNotFoundException;
+import com.cosmocats.market.mapper.ProductEntityMapper;
+import com.cosmocats.market.repository.CategoryRepository;
+import com.cosmocats.market.repository.ProductRepository;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+/** Default {@link ProductService} backed by Spring Data JPA repositories. */
+@Slf4j
+@Service
+@Transactional
+@RequiredArgsConstructor
+public class ProductServiceImpl implements ProductService {
+
+    private final ProductRepository productRepository;
+    private final CategoryRepository categoryRepository;
+    private final ProductEntityMapper productEntityMapper;
+
+    @Override
+    public Product createProduct(Product product) {
+        ProductEntity entity = productEntityMapper.toEntity(product);
+        entity.setCategory(resolveCategory(product.getCategory()));
+        ProductEntity created = productRepository.saveAndFlush(entity);
+        log.info("Created product with id {}", created.getId());
+        return productEntityMapper.toDomain(created);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResult<Product> getAllProducts(int page, int size) {
+        Page<ProductEntity> productPage = productRepository.findAll(PageRequest.of(page, size, Sort.by("name", "id")));
+        List<Product> content = productPage.getContent().stream()
+                .map(productEntityMapper::toDomain)
+                .toList();
+        log.info("Fetched page {} (size {}) of products, total elements: {}", page, size,
+                productPage.getTotalElements());
+        return new PageResult<>(content, page, size, productPage.getTotalElements(), productPage.getTotalPages());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Product getProductById(Long id) {
+        Product product = productRepository.findById(id)
+                .map(productEntityMapper::toDomain)
+                .orElseThrow(() -> new ProductNotFoundException(id));
+        log.info("Fetched product with id {}", id);
+        return product;
+    }
+
+    @Override
+    public Product updateProduct(Long id, Product update) {
+        ProductEntity existing = productRepository.findById(id)
+                .orElseThrow(() -> new ProductNotFoundException(id));
+        productEntityMapper.updateEntity(update, existing);
+        existing.setCategory(resolveCategory(update.getCategory()));
+        ProductEntity updated = productRepository.saveAndFlush(existing);
+        log.info("Updated product with id {}", id);
+        return productEntityMapper.toDomain(updated);
+    }
+
+    @Override
+    public void deleteProductById(Long id) {
+        if (!productRepository.existsById(id)) {
+            throw new ProductNotFoundException(id);
+        }
+        productRepository.deleteById(id);
+        log.info("Deleted product with id {}", id);
+    }
+
+    /** Reuses the stored category with the same name (case-insensitive) or creates a new one. */
+    private CategoryEntity resolveCategory(Category requested) {
+        return Optional.ofNullable(requested)
+                .map(Category::getName)
+                .map(name -> categoryRepository.findFirstByNameIgnoreCase(name)
+                        .orElseGet(() -> categoryRepository.save(CategoryEntity.builder().name(name).build())))
+                .orElse(null);
+    }
+}
+
+===== FILE: src/main/java/com/cosmocats/market/validation/CosmicWordCheck.java =====
+package com.cosmocats.market.validation;
+
+import java.lang.annotation.Documented;
+import java.lang.annotation.ElementType;
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
+import java.lang.annotation.Target;
+
+import jakarta.validation.Constraint;
+import jakarta.validation.Payload;
+
+/**
+ * The annotated text must contain at least one cosmic term
+ * (star, galaxy, comet, cosmic, space, ...), case-insensitive.
+ * {@code null} values are considered valid - combine with {@code @NotBlank}.
+ */
+@Documented
+@Constraint(validatedBy = CosmicWordCheckValidator.class)
+@Target({ElementType.FIELD, ElementType.PARAMETER, ElementType.TYPE_USE})
+@Retention(RetentionPolicy.RUNTIME)
+public @interface CosmicWordCheck {
+
+    String message() default "must contain a cosmic term (e.g. star, galaxy, comet, cosmic, space)";
+
+    Class<?>[] groups() default {};
+
+    Class<? extends Payload>[] payload() default {};
+}
+
+===== FILE: src/main/java/com/cosmocats/market/validation/CosmicWordCheckValidator.java =====
+package com.cosmocats.market.validation;
+
+import java.util.List;
+import java.util.Locale;
+
+import jakarta.validation.ConstraintValidator;
+import jakarta.validation.ConstraintValidatorContext;
+
+public class CosmicWordCheckValidator implements ConstraintValidator<CosmicWordCheck, String> {
+
+    static final List<String> COSMIC_TERMS = List.of(
+            "star", "galaxy", "comet", "cosmic", "space",
+            "nebula", "meteor", "planet", "orbit", "universe");
+
+    @Override
+    public boolean isValid(String value, ConstraintValidatorContext context) {
+        if (value == null || value.isBlank()) {
+            return true; // presence is checked by @NotBlank / @NotNull
+        }
+        String lower = value.toLowerCase(Locale.ROOT);
+        return COSMIC_TERMS.stream().anyMatch(lower::contains);
+    }
+}
+
+===== FILE: src/main/java/com/cosmocats/market/validation/ExtendedValidation.java =====
+package com.cosmocats.market.validation;
+
+/**
+ * Marker validation group for checks that must run only after the basic (default group)
+ * constraints have passed, e.g. {@link CosmicWordCheck} after {@code @NotBlank}.
+ */
+public interface ExtendedValidation {
+}
+
+===== FILE: src/main/resources/api-specs/product-api.yml =====
+openapi: 3.0.3
+info:
+  title: Cosmo Cats Market - Product API
+  description: API contract for the Cosmo Cats intergalactic marketplace (CRUD operations over the Product entity).
+  version: 1.0.0
+servers:
+  - url: http://localhost:8080
+    description: Local development
+tags:
+  - name: Products
+    description: Product management of the marketplace
+
+paths:
+  /api/v1/products:
+    get:
+      tags: [Products]
+      operationId: getAllProducts
+      summary: Get a page of products
+      description: Returns a paged envelope with the products of the requested page.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: Page of products
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedProductResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [Products]
+      operationId: createProduct
+      summary: Create a product
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductRequest'
+      responses:
+        '201':
+          description: Product created
+          headers:
+            Location:
+              description: URL of the created product
+              schema:
+                type: string
+                format: uri
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/products/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ProductId'
+    get:
+      tags: [Products]
+      operationId: getProductById
+      summary: Get a product by its identifier
+      responses:
+        '200':
+          description: Product found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Products]
+      operationId: updateProduct
+      summary: Fully update a product
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductRequest'
+      responses:
+        '200':
+          description: Product updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags: [Products]
+      operationId: deleteProductById
+      summary: Delete a product
+      responses:
+        '204':
+          description: Product deleted
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+components:
+  parameters:
+    Page:
+      name: page
+      in: query
+      description: Page number (zero-based)
+      required: false
+      schema:
+        type: integer
+        format: int32
+        minimum: 0
+        default: 0
+    Size:
+      name: size
+      in: query
+      description: Page size
+      required: false
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        maximum: 100
+        default: 10
+    ProductId:
+      name: id
+      in: path
+      description: Product identifier
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+
+  responses:
+    ValidationError:
+      description: Validation error (RFC 9457)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+          example:
+            type: https://cosmo-cats.market/errors/validation
+            title: Validation failed
+            status: 400
+            detail: "Field 'price' must be greater than 0."
+            instance: /api/v1/products
+    NotFound:
+      description: Resource not found (RFC 9457)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+          example:
+            type: https://cosmo-cats.market/errors/not-found
+            title: Resource not found
+            status: 404
+            detail: "Product with id 1 not found"
+            instance: /api/v1/products/1
+
+    Conflict:
+      description: Unique constraint violation, e.g. a product with the same name already exists in the category (RFC 9457)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+          example:
+            type: https://cosmo-cats.market/errors/conflict
+            title: Conflict
+            status: 409
+            detail: "Product with the same name already exists in this category."
+            instance: /api/v1/products
+
+  schemas:
+    ProductRequest:
+      type: object
+      description: Request body for creating or updating a product (the id cannot be provided by the client)
+      required: [name, price, category, stockQuantity]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Product name; must contain a cosmic term (star, galaxy, comet, cosmic, space, nebula, meteor, planet, orbit, universe), case-insensitive
+          example: Anti-gravity Star Yarn
+        description:
+          type: string
+          maxLength: 1000
+          example: Yarn ball that floats around the cabin
+        price:
+          type: number
+          format: decimal
+          exclusiveMinimum: true
+          minimum: 0
+          maximum: 9999999999.99
+          multipleOf: 0.01
+          example: 19.99
+        category:
+          type: string
+          minLength: 1
+          maxLength: 50
+          example: Toys
+        stockQuantity:
+          type: integer
+          format: int32
+          minimum: 0
+          example: 100
+
+    ProductResponse:
+      type: object
+      description: Product representation returned to clients
+      required: [id, name, price, category, stockQuantity]
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 1
+        name:
+          type: string
+          example: Anti-gravity Star Yarn
+        description:
+          type: string
+          example: Yarn ball that floats around the cabin
+        price:
+          type: number
+          format: decimal
+          maximum: 9999999999.99
+          multipleOf: 0.01
+          example: 19.99
+        category:
+          type: string
+          example: Toys
+        stockQuantity:
+          type: integer
+          format: int32
+          example: 100
+
+    PagedProductResponse:
+      type: object
+      description: Paged envelope with products
+      required: [content, page, size, totalElements, totalPages]
+      properties:
+        content:
+          type: array
+          description: Products of the current page
+          items:
+            $ref: '#/components/schemas/ProductResponse'
+        page:
+          type: integer
+          format: int32
+          description: Current page number (zero-based)
+          example: 0
+        size:
+          type: integer
+          format: int32
+          description: Page size
+          example: 10
+        totalElements:
+          type: integer
+          format: int64
+          description: Total number of elements
+          example: 12
+        totalPages:
+          type: integer
+          format: int32
+          description: Total number of pages
+          example: 2
+
+    ProblemDetail:
+      type: object
+      description: Problem Details for HTTP APIs (RFC 9457)
+      required: [type, title, status, detail, instance]
+      properties:
+        type:
+          type: string
+          format: uri
+          example: https://cosmo-cats.market/errors/validation
+        title:
+          type: string
+          example: Validation failed
+        status:
+          type: integer
+          format: int32
+          example: 400
+        detail:
+          type: string
+          example: "Field 'price' must be greater than 0."
+        instance:
+          type: string
+          format: uri-reference
+          example: /api/v1/products
+
+===== FILE: src/main/resources/application.yml =====
+spring:
+  application:
+    name: cosmo-cats
+  datasource:
+    url: jdbc:postgresql://localhost:5432/cosmocats
+    username: postgres
+    password: ${DB_PASSWORD:postgres}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate   # schema is managed by Liquibase, Hibernate only validates it
+    show-sql: false
+  web:
+    locale: en                # keep validation messages in English regardless of OS locale
+    locale-resolver: fixed
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.yaml
+  mvc:
+    problemdetails:
+      enabled: false   # RFC 9457 handling is done by GlobalExceptionHandler
+
+server:
+  port: 8080
+
+cosmic-exchange:
+  base-url: http://localhost:9090
+
+===== FILE: src/main/resources/db/changelog/changesets/v1-init-schema.yaml =====
+databaseChangeLog:
+  # incrementBy = 1 matches allocationSize = 1 of the @SequenceGenerator declarations in the entities
+  - changeSet:
+      id: v1-001-create-sequences
+      author: cosmocats
+      changes:
+        - createSequence:
+            sequenceName: category_seq
+            startValue: 1
+            incrementBy: 1
+        - createSequence:
+            sequenceName: product_seq
+            startValue: 1
+            incrementBy: 1
+        - createSequence:
+            sequenceName: order_seq
+            startValue: 1
+            incrementBy: 1
+        - createSequence:
+            sequenceName: order_item_seq
+            startValue: 1
+            incrementBy: 1
+
+  - changeSet:
+      id: v1-002-create-categories
+      author: cosmocats
+      changes:
+        - createTable:
+            tableName: categories
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_categories
+                    nullable: false
+              - column:
+                  name: name
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+
+  - changeSet:
+      id: v1-003-create-products
+      author: cosmocats
+      changes:
+        - createTable:
+            tableName: products
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_products
+                    nullable: false
+              - column:
+                  name: product_name
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: description
+                  type: VARCHAR(1000)
+              - column:
+                  name: price
+                  type: NUMERIC(12,2)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: stock_quantity
+                  type: INTEGER
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: category_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+
+  - changeSet:
+      id: v1-004-create-orders
+      author: cosmocats
+      changes:
+        - createTable:
+            tableName: orders
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_orders
+                    nullable: false
+              - column:
+                  name: order_number
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+              - column:
+                  name: customer_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: VARCHAR(20)
+                  defaultValue: NEW
+                  constraints:
+                    nullable: false
+
+  - changeSet:
+      id: v1-005-create-order-items
+      author: cosmocats
+      changes:
+        - createTable:
+            tableName: order_items
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_order_items
+                    nullable: false
+              - column:
+                  name: order_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: product_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: quantity
+                  type: INTEGER
+                  constraints:
+                    nullable: false
+
+  - changeSet:
+      id: v1-006-add-foreign-keys
+      author: cosmocats
+      changes:
+        - addForeignKeyConstraint:
+            constraintName: fk_products_category
+            baseTableName: products
+            baseColumnNames: category_id
+            referencedTableName: categories
+            referencedColumnNames: id
+        - addForeignKeyConstraint:
+            constraintName: fk_order_items_order
+            baseTableName: order_items
+            baseColumnNames: order_id
+            referencedTableName: orders
+            referencedColumnNames: id
+        - addForeignKeyConstraint:
+            constraintName: fk_order_items_product
+            baseTableName: order_items
+            baseColumnNames: product_id
+            referencedTableName: products
+            referencedColumnNames: id
+
+===== FILE: src/main/resources/db/changelog/changesets/v2-indexes-and-constraints.yaml =====
+databaseChangeLog:
+  - changeSet:
+      id: v2-001-unique-product-name-per-category
+      author: cosmocats
+      changes:
+        - addUniqueConstraint:
+            constraintName: uq_products_category_product_name
+            tableName: products
+            columnNames: category_id, product_name
+
+  - changeSet:
+      id: v2-002-unique-order-number
+      author: cosmocats
+      changes:
+        - addUniqueConstraint:
+            constraintName: uq_orders_order_number
+            tableName: orders
+            columnNames: order_number
+
+  - changeSet:
+      id: v2-003-index-product-name
+      author: cosmocats
+      changes:
+        - createIndex:
+            indexName: idx_products_product_name
+            tableName: products
+            columns:
+              - column:
+                  name: product_name
+
+===== FILE: src/main/resources/db/changelog/db.changelog-master.yaml =====
+databaseChangeLog:
+  - include:
+      file: db/changelog/changesets/v1-init-schema.yaml
+  - include:
+      file: db/changelog/changesets/v2-indexes-and-constraints.yaml
