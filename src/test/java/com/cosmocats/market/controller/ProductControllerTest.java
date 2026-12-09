@@ -18,6 +18,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.math.BigDecimal;
 import java.util.List;
 
+import com.cosmocats.market.featuretoggle.FeatureNotAvailableException;
+import com.cosmocats.market.featuretoggle.FeatureToggles;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -186,6 +188,20 @@ class ProductControllerTest {
 
         verify(productService, times(1)).getProductById(PRODUCT_ID);
         verifyNoInteractions(productMapper);
+    }
+
+    @Test
+    void shouldReturn404ProblemDetailWhenFeatureIsNotAvailable() throws Exception {
+        when(productService.getAllProducts(0, 10))
+                .thenThrow(new FeatureNotAvailableException(FeatureToggles.COSMO_CATS));
+
+        mockMvc.perform(get(PRODUCTS_URL))
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.type").value(ProblemDetailsUtils.FEATURE_NOT_AVAILABLE_TYPE.toString()))
+                .andExpect(jsonPath("$.detail").value("Feature 'cosmoCats' is not available in this environment"))
+                .andExpect(jsonPath("$.instance").value(PRODUCTS_URL));
     }
 
     @Test

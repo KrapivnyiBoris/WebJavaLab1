@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+import com.cosmocats.market.featuretoggle.FeatureNotAvailableException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
@@ -119,6 +120,14 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     public ResponseEntity<Object> handleUnexpectedException(Exception ex, WebRequest request) {
         log.error("Unexpected error", ex);
         return toResponse(ProblemDetailsUtils.createInternalServerErrorProblemDetail(requestPath(request)));
+    }
+
+    @ExceptionHandler(FeatureNotAvailableException.class)
+    public ResponseEntity<Object> handleFeatureNotAvailableException(FeatureNotAvailableException ex,
+                                                                     WebRequest request) {
+        log.warn("Feature not available: {}", ex.getFeature());
+        return toResponse(ProblemDetailsUtils.createFeatureNotAvailableProblemDetail(ex.getMessage(),
+                requestPath(request)));
     }
 
     // ---- helpers ---------------------------------------------------------------------------
