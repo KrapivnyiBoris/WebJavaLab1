@@ -16,9 +16,13 @@ public class ProblemDetailsUtils {
 
     public static final URI VALIDATION_TYPE = URI.create("https://cosmo-cats.market/errors/validation");
     public static final URI NOT_FOUND_TYPE = URI.create("https://cosmo-cats.market/errors/not-found");
+    public static final URI CONFLICT_TYPE = URI.create("https://cosmo-cats.market/errors/conflict");
     public static final URI INTERNAL_TYPE = URI.create("https://cosmo-cats.market/errors/internal");
 
     private static final String DEFAULT_VALIDATION_DETAIL = "Request validation failed.";
+
+    public static final URI UNAUTHORIZED_TYPE = URI.create("https://cosmo-cats.market/errors/unauthorized");
+    public static final URI FORBIDDEN_TYPE = URI.create("https://cosmo-cats.market/errors/forbidden");
 
     /** A single violated constraint of a request field. */
     public record FieldViolation(String field, String message) {
@@ -42,6 +46,10 @@ public class ProblemDetailsUtils {
         return createProblemDetail(HttpStatus.NOT_FOUND, NOT_FOUND_TYPE, "Resource not found", detail, instance);
     }
 
+    public ProblemDetail createConflictProblemDetail(String detail, String instance) {
+        return createProblemDetail(HttpStatus.CONFLICT, CONFLICT_TYPE, "Conflict", detail, instance);
+    }
+
     public ProblemDetail createInternalServerErrorProblemDetail(String instance) {
         return createProblemDetail(HttpStatus.INTERNAL_SERVER_ERROR, INTERNAL_TYPE, "Internal server error",
                 "An unexpected error occurred.", instance);
@@ -54,5 +62,21 @@ public class ProblemDetailsUtils {
         problemDetail.setTitle(title);
         problemDetail.setInstance(URI.create(instance));
         return problemDetail;
+    }
+
+    public ProblemDetail createUnauthorizedProblemDetail(String detail, String instance) {
+        return createProblemDetail(HttpStatus.UNAUTHORIZED, UNAUTHORIZED_TYPE, "Unauthorized", detail, instance);
+    }
+
+    public ProblemDetail createForbiddenProblemDetail(String detail, String instance) {
+        return createProblemDetail(HttpStatus.FORBIDDEN, FORBIDDEN_TYPE, "Forbidden", detail, instance);
+    }
+
+    public static final URI FEATURE_NOT_AVAILABLE_TYPE =
+            URI.create("https://cosmo-cats.market/errors/feature-not-available");
+
+    public ProblemDetail createFeatureNotAvailableProblemDetail(String detail, String instance) {
+        return createProblemDetail(HttpStatus.NOT_FOUND, FEATURE_NOT_AVAILABLE_TYPE, "Feature Not Available",
+                detail, instance);
     }
 }

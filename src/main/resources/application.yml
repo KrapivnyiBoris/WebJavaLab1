@@ -1,12 +1,43 @@
 spring:
   application:
     name: cosmo-cats
+  datasource:
+    url: jdbc:postgresql://localhost:5432/cosmocats
+    username: postgres
+    password: ${DB_PASSWORD:postgres}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate   # schema is managed by Liquibase, Hibernate only validates it
+    show-sql: false
   web:
     locale: en                # keep validation messages in English regardless of OS locale
     locale-resolver: fixed
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.yaml
   mvc:
     problemdetails:
       enabled: false   # RFC 9457 handling is done by GlobalExceptionHandler
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: ${JWKS_URI:http://localhost:8089/.well-known/jwks.json}
 
 server:
   port: 8080
+
+cosmic-exchange:
+  base-url: http://localhost:9090
+
+app:
+  security:
+    api-key: ${APP_API_KEY:local-dev-cosmo-key}
+    jwt:
+      roles-claim: roles
+
+feature:
+  cosmoCats:
+    enabled: true
+  kittyProducts:
+    enabled: false

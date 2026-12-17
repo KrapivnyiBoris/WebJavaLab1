@@ -1,0 +1,13 @@
+# Local OAuth 2.0 "authorization server" stand-in: WireMock serves the public JWKS (RS256) that the application
+# uses to verify Bearer tokens (spring.security.oauth2.resourceserver.jwt.jwk-set-uri).
+#   docker compose up -d
+#   curl http://localhost:8089/.well-known/jwks.json
+# Only the PUBLIC key lives in the repository; private keys must never be committed.
+services:
+  jwks-server:
+    image: wiremock/wiremock:3.10.0
+    container_name: cosmo-cats-jwks
+    ports:
+      - "8089:8080"
+    volumes:
+      - ./docker/wiremock:/home/wiremock:ro
