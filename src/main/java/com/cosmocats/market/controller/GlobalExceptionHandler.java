@@ -18,6 +18,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
 
 import com.cosmocats.market.controller.ProblemDetailsUtils.FieldViolation;
 import com.cosmocats.market.exception.ProductNotFoundException;
@@ -38,6 +40,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     private static final String PRODUCT_ALREADY_EXISTS_DETAIL =
             "Product with the same name already exists in this category.";
     private static final String INTEGRITY_VIOLATION_DETAIL = "The request violates a data integrity constraint.";
+    private static final String FORBIDDEN_DETAIL = "You do not have permission to access this resource.";
+    private static final String UNAUTHORIZED_DETAIL = "Full authentication is required to access this resource.";
 
     // ---- 400: validation errors ------------------------------------------------------------
 
@@ -97,6 +101,18 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             DataIntegrityViolationException ex, WebRequest request) {
         log.info("Data integrity violation: {}", ex.getMostSpecificCause().getMessage());
         return toResponse(ProblemDetailsUtils.createConflictProblemDetail(conflictDetail(ex), requestPath(request)));
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<Object> handleAccessDeniedException(AccessDeniedException ex, WebRequest request) {
+        log.info("Access denied: {}", ex.getMessage());
+        return toResponse(ProblemDetailsUtils.createForbiddenProblemDetail(FORBIDDEN_DETAIL, requestPath(request)));
+    }
+
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<Object> handleAuthenticationException(AuthenticationException ex, WebRequest request) {
+        log.info("Authentication failure: {}", ex.getMessage());
+        return toResponse(ProblemDetailsUtils.createUnauthorizedProblemDetail(UNAUTHORIZED_DETAIL, requestPath(request)));
     }
 
     @ExceptionHandler(Exception.class)

@@ -21,6 +21,9 @@ public class ProblemDetailsUtils {
 
     private static final String DEFAULT_VALIDATION_DETAIL = "Request validation failed.";
 
+    public static final URI UNAUTHORIZED_TYPE = URI.create("https://cosmo-cats.market/errors/unauthorized");
+    public static final URI FORBIDDEN_TYPE = URI.create("https://cosmo-cats.market/errors/forbidden");
+
     /** A single violated constraint of a request field. */
     public record FieldViolation(String field, String message) {
     }
@@ -59,5 +62,13 @@ public class ProblemDetailsUtils {
         problemDetail.setTitle(title);
         problemDetail.setInstance(URI.create(instance));
         return problemDetail;
+    }
+
+    public ProblemDetail createUnauthorizedProblemDetail(String detail, String instance) {
+        return createProblemDetail(HttpStatus.UNAUTHORIZED, UNAUTHORIZED_TYPE, "Unauthorized", detail, instance);
+    }
+
+    public ProblemDetail createForbiddenProblemDetail(String detail, String instance) {
+        return createProblemDetail(HttpStatus.FORBIDDEN, FORBIDDEN_TYPE, "Forbidden", detail, instance);
     }
 }

@@ -17,8 +17,10 @@ import com.cosmocats.market.domain.Product;
 import com.cosmocats.market.exception.ProductNotFoundException;
 import com.cosmocats.market.repository.CategoryRepository;
 import com.cosmocats.market.repository.ProductRepository;
+import org.springframework.security.test.context.support.WithMockUser;
 
 @SpringBootTest
+@WithMockUser(roles = "COSMO_ADMIN")
 class ProductServiceIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired
