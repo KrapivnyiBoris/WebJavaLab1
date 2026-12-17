@@ -71,4 +71,12 @@ public class ProblemDetailsUtils {
     public ProblemDetail createForbiddenProblemDetail(String detail, String instance) {
         return createProblemDetail(HttpStatus.FORBIDDEN, FORBIDDEN_TYPE, "Forbidden", detail, instance);
     }
+
+    public static final URI FEATURE_NOT_AVAILABLE_TYPE =
+            URI.create("https://cosmo-cats.market/errors/feature-not-available");
+
+    public ProblemDetail createFeatureNotAvailableProblemDetail(String detail, String instance) {
+        return createProblemDetail(HttpStatus.NOT_FOUND, FEATURE_NOT_AVAILABLE_TYPE, "Feature Not Available",
+                detail, instance);
+    }
 }
